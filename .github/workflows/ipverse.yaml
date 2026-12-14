@@ -25,6 +25,12 @@ jobs:
   update-servers:
     name: Fetch and Update ipverse Data
     runs-on: ubuntu-latest
+    env:
+      # Optional fallback for cidrmgr release lookups via api.github.com
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    concurrency:
+      group: ipverse-update
+      cancel-in-progress: false
     permissions:
       # Only need write access to repository content for creating commits
       contents: write
@@ -49,8 +55,9 @@ jobs:
       - name: Validate environment
         run: |
           echo "Checking required tools..."
-          which curl || (echo "ERROR: curl not found"; exit 1)
-          which grep || (echo "ERROR: grep not found"; exit 1)
+          for tool in curl wget grep awk tar mktemp; do
+            which "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool not found"; exit 1; }
+          done
           echo "✓ All required tools available"
           echo "Workspace directory: $(pwd)"
 
@@ -131,7 +138,7 @@ jobs:
           echo "✓ Git user configured for automation"
 
       # ======================================================================
-      # Step 8: Commit and push changes if detected
+      # Step 9: Commit and push changes if detected
       # Only creates commit if generated files actually changed
       # Prevents spam commits and unnecessary workflow triggers
       # ======================================================================
@@ -175,7 +182,7 @@ jobs:
           fi
 
       # ======================================================================
-      # Step 8: Summary and notification
+      # Step 10: Summary and notification
       # Log final status for workflow visibility
       # ======================================================================
       - name: Log workflow summary

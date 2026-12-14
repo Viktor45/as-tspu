@@ -16,33 +16,35 @@ fi
 
 # Remove stale cached files from AS numbers that are no longer in the list,
 # so deleted AS entries do not linger in the generated lists.
+asn_list="$(mktemp)"
+trap 'rm -f "$asn_list"' EXIT
+
 while IFS= read -r line || [ -n "$line" ]; do
     asnumber="$(printf '%s' "$line" | cut -d '#' -f 1 | tr -d '[:space:]')"
     if [ -z "$asnumber" ]; then
         continue
     fi
     printf '%s\n' "$asnumber"
-done < "$INPUT_FILE" | sort -u > /tmp/as-tspu-asnumbers.$$
+done < "$INPUT_FILE" | sort -u > "$asn_list"
 
 for cached in "$IPV4_DIR"/*.txt "$IPV4_DIR"/*.lst "$IPV6_DIR"/*.txt "$IPV6_DIR"/*.lst; do
     [ -e "$cached" ] || continue
     base="$(basename "$cached")"
     base="${base%.*}"
-    if ! grep -qx "$base" /tmp/as-tspu-asnumbers.$$; then
+    if ! grep -qx "$base" "$asn_list"; then
         rm -f "$cached"
         echo "Removing stale cache: $cached"
     fi
 done
-rm -f /tmp/as-tspu-asnumbers.$$
 
 download_file() {
     url="$1"
     dest="$2"
 
     if command -v wget >/dev/null 2>&1; then
-        wget --retry-on-http-error=429 --waitretry=3 --tries=3 -q -O "$dest" "$url"
+        wget --retry-connrefused --retry-on-http-error=429,500,502,503,504 --waitretry=3 --tries=3 -q -O "$dest" "$url"
     elif command -v curl >/dev/null 2>&1; then
-        curl -fsSL "$url" -o "$dest"
+        curl -fsSL --retry 3 --retry-delay 3 --retry-connrefused "$url" -o "$dest"
     else
         echo "Error: curl or wget is required." >&2
         exit 1

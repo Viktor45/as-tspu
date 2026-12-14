@@ -77,7 +77,8 @@ The `ipverse/ipv4/` and `ipverse/ipv6/` per-AS directories are local caches and 
 This repository also includes [agg.sh](agg.sh), which downloads the latest `cidrmgr` binary release for the current OS/architecture and aggregates the generated IP lists.
 
 Running `sh agg.sh` will:
-* download the latest [Viktor45/cidrmgr](https://github.com/Viktor45/cidrmgr) release asset for the current OS/architecture
+* resolve the latest [Viktor45/cidrmgr](https://github.com/Viktor45/cidrmgr) release via the `releases/latest` redirect (no unauthenticated GitHub API request needed; falls back to the API using `GITHUB_TOKEN`/`GH_TOKEN` if set)
+* download the release asset for the current OS/architecture
 * extract the `cidrmgr` binary
 * run `cidrmgr merge -i ipverse/ipv4.txt -o ipverse/ipv4-agg.txt`
 * run `cidrmgr merge -i ipverse/ipv6.txt -o ipverse/ipv6-agg.txt`
